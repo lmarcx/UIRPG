@@ -1,0 +1,133 @@
+:root {
+  color-scheme: light;
+  --bg-1: #0b0f14;
+  --bg-2: #1a2130;
+  --accent: #e9b872;
+  --accent-2: #79c2d0;
+  --panel: rgba(13, 16, 22, 0.78);
+  --panel-solid: #121826;
+  --text: #f4f6f8;
+  --muted: #b5bfcc;
+  --border: rgba(255, 255, 255, 0.08);
+  --shadow: 0 20px 40px rgba(6, 8, 12, 0.6);
+  --radius: 18px;
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #2a3447 0%, #0b0f14 55%, #07090c 100%);
+  color: var(--text);
+  font-family: var(--font-display);
+}
+
+main {
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 32px clamp(16px, 4vw, 48px);
+}
+
+.page {
+  width: min(1200px, 100%);
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px 22px;
+  backdrop-filter: blur(14px);
+}
+
+.panel h2 {
+  font-size: 18px;
+  margin-bottom: 12px;
+  letter-spacing: 0.02em;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.stat {
+  background: var(--panel-solid);
+  border-radius: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.game-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 16px;
+  height: 100%;
+}
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: linear-gradient(140deg, rgba(233, 184, 114, 0.2), rgba(121, 194, 208, 0.2));
+}
+
+.game-header h1 {
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+
+.game-header span {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+
+.game-canvas {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: #0a0f18;
+  overflow: hidden;
+  position: relative;
+  min-height: 520px;
+}
+
+.game-canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, rgba(233, 184, 114, 0.08), rgba(121, 194, 208, 0.06));
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+}
