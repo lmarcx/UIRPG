@@ -130,29 +130,34 @@ const NewPartyScreen = ({ onBack }: { onBack: () => void }) => {
   };
 
   return (
-    <section className="menu-shell">
-      <header className="menu-header">
-        <h1>New Party</h1>
-        <p className="muted">Tap the button to earn copper. Each count grants +1 copper.</p>
-      </header>
-      <div className="menu-card counter-card">
-        <div className="counter-display">
-          <div>
-            <p className="counter-label">Counter</p>
-            <p className="counter-value">{count}</p>
+    <section className="party-shell">
+      <PlayerPanel />
+      <section className="party-main">
+        <header className="party-header">
+          <h1>New Party</h1>
+          <p className="muted">Tap the button to earn copper. Each count grants +1 copper.</p>
+        </header>
+        <div className="menu-card counter-card">
+          <div className="counter-panel">
+            <div className="counter-display">
+              <div>
+                <p className="counter-label">Counter</p>
+                <p className="counter-value">{count}</p>
+              </div>
+              <div>
+                <p className="counter-label">Copper</p>
+                <p className="counter-value">{player.currency.copper}</p>
+              </div>
+            </div>
+            <button className="counter-button" onClick={handleCount}>
+              Gain Copper
+            </button>
           </div>
-          <div>
-            <p className="counter-label">Copper</p>
-            <p className="counter-value">{player.currency.copper}</p>
-          </div>
+          <button className="menu-button subtle" onClick={onBack}>
+            Back to Menu
+          </button>
         </div>
-        <button className="counter-button" onClick={handleCount}>
-          Gain Copper
-        </button>
-        <button className="menu-button subtle" onClick={onBack} style={{ marginTop: 16 }}>
-          Back to Menu
-        </button>
-      </div>
+      </section>
     </section>
   );
 };
