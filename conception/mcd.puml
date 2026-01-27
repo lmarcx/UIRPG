@@ -1,0 +1,139 @@
+@startuml mcd uirpg
+hide circle
+skinparam linetype ortho
+
+' =====================
+' ENUMS (documentation)
+' =====================
+' ActorType: CHARACTER | MONSTER
+' MonsterRank: LOSER | MONSTER | DEMON | ELITE | BOSS
+' ItemType: WEAPON | ARMOR | HEAL | BOOST | TREASURE | SPECIAL
+' Rarity: COMMON | UNCOMMON | RARE | EPIC | LEGENDARY
+
+' =====================
+' CORE
+' =====================
+entity "User" as user {
+  *id : uuid
+  --
+  email : string <<unique>>
+  passwordHash : string
+  createdAt : datetime
+  lastLoginAt : datetime
+}
+
+entity "Actor" as actor {
+  *id : uuid
+  --
+  actorType : ActorType
+  name : string
+  createdAt : datetime
+}
+
+' Spécifique aux personnages (actorType = CHARACTER)
+entity "UserCharacter" as uchar {
+  *actorId : uuid <<PK,FK>>
+  --
+  userId : uuid <<FK>>
+}
+
+' Spécifique aux monstres (actorType = MONSTER)
+entity "MonsterProfile" as mprof {
+  *actorId : uuid <<PK,FK>>
+  --
+  rank : MonsterRank
+  baseLevel : int
+}
+
+entity "ActorStats" as stats {
+  *actorId : uuid <<PK,FK>>
+  --
+  hp : int
+  attack : int
+  defense : int
+  speed : int
+  agility : int
+  luck : int
+}
+
+' Progression surtout utile pour CHARACTER (optionnel côté DB)
+entity "ActorProgress" as prog {
+  *actorId : uuid <<PK,FK>>
+  --
+  level : int
+  xp : int
+}
+
+' Monnaies surtout utiles pour CHARACTER (optionnel côté DB)
+entity "ActorWallet" as wallet {
+  *actorId : uuid <<PK,FK>>
+  --
+  copper : int
+  silver : int
+  gold : int
+}
+
+entity "SaveGame" as save {
+  *id : uuid
+  --
+  userId : uuid <<FK>>
+  characterActorId : uuid <<FK>>  ' must reference Actor(actorType=CHARACTER)
+  name : string
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+' =====================
+' ITEMS / INVENTORY
+' =====================
+entity "Item" as item {
+  *id : uuid
+  --
+  name : string
+  type : ItemType
+  rarity : Rarity
+}
+
+entity "ActorItem" as aitem {
+  *actorId : uuid <<FK>>
+  *itemId : uuid <<FK>>
+  --
+  quantity : int
+  isEquipped : bool
+  equippedSlot : string
+}
+
+' =====================
+' RELATIONS
+' =====================
+user ||--o{ save : "owns"
+user ||--o{ uchar : "has characters"
+actor ||--|| stats : "has"
+actor ||--o{ aitem : "inventory"
+item ||--o{ aitem : "contained"
+
+actor ||--o| uchar : "is character"
+actor ||--o| mprof : "is monster"
+
+save }o--|| actor : "uses"
+
+actor ||--o| prog : "may have"
+actor ||--o| wallet : "may have"
+
+' =====================
+' NOTES / RULES
+' =====================
+note right of uchar
+  Rule: uchar exists only if actor.actorType = CHARACTER
+end note
+
+note right of mprof
+  Rule: mprof exists only if actor.actorType = MONSTER
+  Monster ranks: LOSER, MONSTER, DEMON, ELITE, BOSS
+end note
+
+note bottom of save
+  Rule: save.characterActorId must point to an Actor with actorType=CHARACTER
+end note
+
+@enduml

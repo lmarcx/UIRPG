@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ActorType {
+  CHARACTER
+  MONSTER
+}
+
+enum MonsterRank {
+  LOSER
+  MONSTER
+  DEMON
+  ELITE
+  BOSS
+}
+
+enum ItemType {
+  WEAPON
+  ARMOR
+  HEAL
+  BOOST
+  TREASURE
+  SPECIAL
+}
+
+enum Rarity {
+  COMMON
+  UNCOMMON
+  RARE
+  EPIC
+  LEGENDARY
+}
+
+model User {
+  id          String          @id @default(uuid()) @db.Uuid
+  email       String          @unique
+  passwordHash String
+  createdAt   DateTime        @default(now())
+  lastLoginAt DateTime?
+  saves       SaveGame[]
+  characters  UserCharacter[]
+}
+
+model Actor {
+  id         String          @id @default(uuid()) @db.Uuid
+  actorType  ActorType
+  name       String
+  createdAt  DateTime        @default(now())
+  stats      ActorStats?
+  progress   ActorProgress?
+  wallet     ActorWallet?
+  character  UserCharacter?
+  monster    MonsterProfile?
+  items      ActorItem[]
+  saves      SaveGame[]      @relation("SaveActor")
+}
+
+model UserCharacter {
+  actorId String @id @db.Uuid
+  userId  String @db.Uuid
+  actor   Actor  @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MonsterProfile {
+  actorId   String      @id @db.Uuid
+  rank      MonsterRank
+  baseLevel Int
+  actor     Actor       @relation(fields: [actorId], references: [id], onDelete: Cascade)
+}
+
+model ActorStats {
+  actorId String @id @db.Uuid
+  hp      Int
+  attack  Int
+  defense Int
+  speed   Int
+  agility Int
+  luck    Int
+  actor   Actor  @relation(fields: [actorId], references: [id], onDelete: Cascade)
+}
+
+model ActorProgress {
+  actorId String @id @db.Uuid
+  level   Int
+  xp      Int
+  actor   Actor  @relation(fields: [actorId], references: [id], onDelete: Cascade)
+}
+
+model ActorWallet {
+  actorId String @id @db.Uuid
+  copper  Int
+  silver  Int
+  gold    Int
+  actor   Actor  @relation(fields: [actorId], references: [id], onDelete: Cascade)
+}
+
+model SaveGame {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @db.Uuid
+  characterActorId  String   @db.Uuid
+  name              String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user      User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  character Actor @relation("SaveActor", fields: [characterActorId], references: [id], onDelete: Cascade)
+}
+
+model Item {
+  id     String     @id @default(uuid()) @db.Uuid
+  name   String
+  type   ItemType
+  rarity Rarity
+  actors ActorItem[]
+}
+
+model ActorItem {
+  actorId      String @db.Uuid
+  itemId       String @db.Uuid
+  quantity     Int
+  isEquipped   Boolean
+  equippedSlot String?
+
+  actor Actor @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  item  Item  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([actorId, itemId])
+}
