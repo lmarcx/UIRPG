@@ -7,9 +7,14 @@ services:
       POSTGRES_PASSWORD: uirpg
       POSTGRES_DB: uirpg
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - uirpg_db:/var/lib/postgresql/data
+  adminer:
+    image: adminer:4
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
 
 volumes:
   uirpg_db:
