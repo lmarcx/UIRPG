@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum ActorType {
@@ -58,6 +57,8 @@ model Actor {
   character  UserCharacter?
   monster    MonsterProfile?
   items      ActorItem[]
+  equipped   EquippedItem[]
+  lootTables LootTable[]     @relation("MonsterLootTable")
   saves      SaveGame[]      @relation("SaveActor")
 }
 
@@ -72,6 +73,7 @@ model MonsterProfile {
   actorId   String      @id @db.Uuid
   rank      MonsterRank
   baseLevel Int
+  monsterCode String
   actor     Actor       @relation(fields: [actorId], references: [id], onDelete: Cascade)
 }
 
@@ -119,17 +121,72 @@ model Item {
   type   ItemType
   rarity Rarity
   actors ActorItem[]
+  allowedSlots ItemAllowedSlot[]
+  equippedItems EquippedItem[]
+  lootEntries LootEntry[]
 }
 
 model ActorItem {
   actorId      String @db.Uuid
   itemId       String @db.Uuid
   quantity     Int
-  isEquipped   Boolean
-  equippedSlot String?
+  obtainedAt   DateTime
 
   actor Actor @relation(fields: [actorId], references: [id], onDelete: Cascade)
   item  Item  @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   @@id([actorId, itemId])
+}
+
+model EquipmentSlot {
+  id    String @id @default(uuid()) @db.Uuid
+  code  String @unique
+  label String
+  equippedItems EquippedItem[]
+  allowedItems ItemAllowedSlot[]
+}
+
+model EquippedItem {
+  actorId    String @db.Uuid
+  slotId     String @db.Uuid
+  itemId     String @db.Uuid
+  equippedAt DateTime
+
+  actor Actor @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  slot  EquipmentSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  item  Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([actorId, slotId])
+}
+
+model ItemAllowedSlot {
+  itemId String @db.Uuid
+  slotId String @db.Uuid
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  slot EquipmentSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, slotId])
+}
+
+model LootTable {
+  id             String @id @default(uuid()) @db.Uuid
+  monsterActorId String @db.Uuid
+  name           String
+
+  monster Actor @relation("MonsterLootTable", fields: [monsterActorId], references: [id], onDelete: Cascade)
+  entries LootEntry[]
+}
+
+model LootEntry {
+  lootTableId String @db.Uuid
+  itemId      String @db.Uuid
+  dropRate    Float
+  minQty      Int
+  maxQty      Int
+
+  lootTable LootTable @relation(fields: [lootTableId], references: [id], onDelete: Cascade)
+  item      Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([lootTableId, itemId])
 }

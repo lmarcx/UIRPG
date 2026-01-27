@@ -1,4 +1,4 @@
-@startuml mcd uirpg
+@startuml idle autoclicker rpg 
 hide circle
 skinparam linetype ortho
 
@@ -11,7 +11,7 @@ skinparam linetype ortho
 ' Rarity: COMMON | UNCOMMON | RARE | EPIC | LEGENDARY
 
 ' =====================
-' CORE
+' USERS / ACTORS
 ' =====================
 entity "User" as user {
   *id : uuid
@@ -30,19 +30,18 @@ entity "Actor" as actor {
   createdAt : datetime
 }
 
-' Spécifique aux personnages (actorType = CHARACTER)
 entity "UserCharacter" as uchar {
   *actorId : uuid <<PK,FK>>
   --
   userId : uuid <<FK>>
 }
 
-' Spécifique aux monstres (actorType = MONSTER)
 entity "MonsterProfile" as mprof {
   *actorId : uuid <<PK,FK>>
   --
   rank : MonsterRank
   baseLevel : int
+  monsterCode : string  'ex: slime, goblin, skeleton...
 }
 
 entity "ActorStats" as stats {
@@ -56,7 +55,6 @@ entity "ActorStats" as stats {
   luck : int
 }
 
-' Progression surtout utile pour CHARACTER (optionnel côté DB)
 entity "ActorProgress" as prog {
   *actorId : uuid <<PK,FK>>
   --
@@ -64,7 +62,6 @@ entity "ActorProgress" as prog {
   xp : int
 }
 
-' Monnaies surtout utiles pour CHARACTER (optionnel côté DB)
 entity "ActorWallet" as wallet {
   *actorId : uuid <<PK,FK>>
   --
@@ -77,7 +74,7 @@ entity "SaveGame" as save {
   *id : uuid
   --
   userId : uuid <<FK>>
-  characterActorId : uuid <<FK>>  ' must reference Actor(actorType=CHARACTER)
+  characterActorId : uuid <<FK>>  'must be CHARACTER
   name : string
   createdAt : datetime
   updatedAt : datetime
@@ -99,8 +96,50 @@ entity "ActorItem" as aitem {
   *itemId : uuid <<FK>>
   --
   quantity : int
-  isEquipped : bool
-  equippedSlot : string
+  obtainedAt : datetime
+}
+
+' =====================
+' EQUIPMENT (normalized)
+' =====================
+entity "EquipmentSlot" as slot {
+  *id : uuid
+  --
+  code : string <<unique>>  'WEAPON, HEAD, CHEST, LEGS, RING...
+  label : string
+}
+
+entity "EquippedItem" as eq {
+  *actorId : uuid <<FK>>
+  *slotId : uuid <<FK>>
+  --
+  itemId : uuid <<FK>>
+  equippedAt : datetime
+}
+
+' Optionnel : quels slots un item peut occuper (ex: arme -> WEAPON)
+entity "ItemAllowedSlot" as iall {
+  *itemId : uuid <<FK>>
+  *slotId : uuid <<FK>>
+}
+
+' =====================
+' LOOT TABLES
+' =====================
+entity "LootTable" as loot {
+  *id : uuid
+  --
+  monsterActorId : uuid <<FK>>  'must be MONSTER
+  name : string
+}
+
+entity "LootEntry" as le {
+  *lootTableId : uuid <<FK>>
+  *itemId : uuid <<FK>>
+  --
+  dropRate : float  '0..1
+  minQty : int
+  maxQty : int
 }
 
 ' =====================
@@ -108,32 +147,53 @@ entity "ActorItem" as aitem {
 ' =====================
 user ||--o{ save : "owns"
 user ||--o{ uchar : "has characters"
+
 actor ||--|| stats : "has"
-actor ||--o{ aitem : "inventory"
-item ||--o{ aitem : "contained"
+actor ||--o| prog : "may have"
+actor ||--o| wallet : "may have"
 
 actor ||--o| uchar : "is character"
 actor ||--o| mprof : "is monster"
 
 save }o--|| actor : "uses"
 
-actor ||--o| prog : "may have"
-actor ||--o| wallet : "may have"
+actor ||--o{ aitem : "inventory"
+item ||--o{ aitem : "contained"
+
+slot ||--o{ eq : "slot usage"
+actor ||--o{ eq : "equips"
+item ||--o{ eq : "equipped"
+
+item ||--o{ iall : "allowed slots"
+slot ||--o{ iall : "allowed by"
+
+loot ||--o{ le : "contains"
+item ||--o{ le : "drops"
+loot }o--|| actor : "from monster"
 
 ' =====================
 ' NOTES / RULES
 ' =====================
 note right of uchar
-  Rule: uchar exists only if actor.actorType = CHARACTER
+  Rule: UserCharacter exists only if actor.actorType = CHARACTER
 end note
 
 note right of mprof
-  Rule: mprof exists only if actor.actorType = MONSTER
-  Monster ranks: LOSER, MONSTER, DEMON, ELITE, BOSS
+  Rule: MonsterProfile exists only if actor.actorType = MONSTER
+  Ranks: LOSER, MONSTER, DEMON, ELITE, BOSS
 end note
 
 note bottom of save
-  Rule: save.characterActorId must point to an Actor with actorType=CHARACTER
+  Rule: save.characterActorId must reference an Actor with actorType=CHARACTER
+end note
+
+note bottom of loot
+  Rule: loot.monsterActorId must reference an Actor with actorType=MONSTER
+end note
+
+note bottom of eq
+  Rule: equipped item must exist in inventory (ActorItem)
+  Rule: item must be allowed in the chosen slot (ItemAllowedSlot)
 end note
 
 @enduml
