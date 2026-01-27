@@ -127,6 +127,7 @@ const NewPartyScreen = ({ onBack }: { onBack: () => void }) => {
   const { player } = useGameState();
   const dispatch = useGameDispatch();
   const [count, setCount] = useState(0);
+  const [mainView, setMainView] = useState<"main" | "shop">("main");
 
   const handleCount = () => {
     setCount((current) => current + 1);
@@ -137,55 +138,91 @@ const NewPartyScreen = ({ onBack }: { onBack: () => void }) => {
     <section className="party-shell">
       <PlayerPanel />
       <section className="party-main">
-        <header className="party-header">
-          <h1>New Party</h1>
-          <p className="muted">Tap the button to earn copper. Each count grants +1 copper.</p>
-        </header>
-        <div className="menu-card counter-card">
-          <div className="counter-panel">
-            <div className="counter-display">
-              <div>
-                <p className="counter-label">Counter</p>
-                <p className="counter-value">{count}</p>
+        {mainView === "main" && (
+          <>
+            <header className="party-header">
+              <h1>New Party</h1>
+              <p className="muted">Tap the button to earn copper. Each count grants +1 copper.</p>
+            </header>
+            <div className="menu-card counter-card">
+              <div className="counter-panel">
+                <div className="counter-display">
+                  <div>
+                    <p className="counter-label">Counter</p>
+                    <p className="counter-value">{count}</p>
+                  </div>
+                  <div>
+                    <p className="counter-label">Copper</p>
+                    <p className="counter-value">{player.currency.copper}</p>
+                  </div>
+                </div>
+                <button className="counter-button" onClick={handleCount}>
+                  Gain Copper
+                </button>
               </div>
-              <div>
-                <p className="counter-label">Copper</p>
-                <p className="counter-value">{player.currency.copper}</p>
+              <div className="main-actions">
+                <button className="menu-button" onClick={() => setMainView("shop")}>
+                  Shop
+                </button>
+                <button className="menu-button subtle" onClick={onBack}>
+                  Back to Menu
+                </button>
               </div>
             </div>
-            <button className="counter-button" onClick={handleCount}>
-              Gain Copper
-            </button>
-          </div>
-          <button className="menu-button subtle" onClick={onBack}>
-            Back to Menu
-          </button>
-        </div>
-        <div className="menu-card inventory-card">
-          <h2>Inventory</h2>
-          <div className="inventory-head">
-            <span>Item</span>
-            <span>Qty</span>
-            <span>Value</span>
-          </div>
-          <div className="inventory-list">
-            {player.inventory.slots.map((slot) => {
-              const item = itemCatalog[slot.itemId] ?? {
-                name: slot.itemId,
-                value: 0
-              };
-
-              return (
-                <div className="inventory-row" key={slot.itemId}>
-                  <span>{item.name}</span>
-                  <span>{slot.quantity}</span>
-                  <span>{item.value}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+          </>
+        )}
+        {mainView === "shop" && (
+          <>
+            <header className="party-header">
+              <h1>Shop</h1>
+              <p className="muted">Browse items for sale. Pricing is placeholder.</p>
+            </header>
+            <div className="menu-card shop-card">
+              <div className="inventory-head">
+                <span>Item</span>
+                <span>Qty</span>
+                <span>Value</span>
+              </div>
+              <div className="inventory-list">
+                {Object.entries(itemCatalog).map(([id, item]) => (
+                  <div className="inventory-row" key={id}>
+                    <span>{item.name}</span>
+                    <span>∞</span>
+                    <span>{item.value}</span>
+                  </div>
+                ))}
+              </div>
+              <button className="menu-button subtle" onClick={() => setMainView("main")}>
+                Back
+              </button>
+            </div>
+          </>
+        )}
       </section>
+      <aside className="menu-card inventory-card">
+        <h2>Inventory</h2>
+        <div className="inventory-head">
+          <span>Item</span>
+          <span>Qty</span>
+          <span>Value</span>
+        </div>
+        <div className="inventory-list">
+          {player.inventory.slots.map((slot) => {
+            const item = itemCatalog[slot.itemId] ?? {
+              name: slot.itemId,
+              value: 0
+            };
+
+            return (
+              <div className="inventory-row" key={slot.itemId}>
+                <span>{item.name}</span>
+                <span>{slot.quantity}</span>
+                <span>{item.value}</span>
+              </div>
+            );
+          })}
+        </div>
+      </aside>
     </section>
   );
 };

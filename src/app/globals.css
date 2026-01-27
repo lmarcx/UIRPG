@@ -165,7 +165,7 @@ main {
 .party-shell {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(220px, 280px);
   gap: 24px;
   align-items: start;
 }
@@ -218,7 +218,7 @@ main {
 .counter-card {
   display: grid;
   gap: 18px;
-  min-height: 360px;
+  min-height: 420px;
   justify-items: start;
 }
 
@@ -269,6 +269,18 @@ main {
 .inventory-card {
   display: grid;
   gap: 12px;
+}
+
+.main-actions {
+  display: grid;
+  gap: 12px;
+  align-self: start;
+}
+
+.shop-card {
+  display: grid;
+  gap: 16px;
+  min-height: 420px;
 }
 
 .inventory-head,
