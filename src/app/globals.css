@@ -283,6 +283,38 @@ main {
   min-height: 420px;
 }
 
+.shop-tabs,
+.shop-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.shop-tab,
+.shop-subtab {
+  border-radius: 999px;
+  border: 1px solid rgba(233, 184, 114, 0.35);
+  background: rgba(18, 24, 38, 0.7);
+  color: var(--text);
+  padding: 8px 14px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.shop-tab.active,
+.shop-subtab.active {
+  background: linear-gradient(150deg, rgba(233, 184, 114, 0.35), rgba(121, 194, 208, 0.2));
+  border-color: rgba(233, 184, 114, 0.7);
+}
+
+.shop-tab:hover,
+.shop-subtab:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px rgba(10, 15, 24, 0.35);
+}
+
 .inventory-head,
 .inventory-row {
   display: grid;

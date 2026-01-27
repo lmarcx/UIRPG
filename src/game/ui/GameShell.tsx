@@ -6,8 +6,10 @@ import { GameCanvas } from "./GameCanvas";
 
 type Screen = "menu" | "new" | "load" | "settings" | "play";
 
-const itemCatalog: Record<string, { name: string; value: number }> = {
-  "item-herb": { name: "Healing Herb", value: 4 }
+type ShopCategory = "weapons" | "armors" | "utils" | "structures";
+
+const itemCatalog: Record<string, { name: string; value: number; category: ShopCategory }> = {
+  "item-herb": { name: "Healing Herb", value: 4, category: "utils" }
 };
 
 const PlayerPanel = () => {
@@ -128,6 +130,19 @@ const NewPartyScreen = ({ onBack }: { onBack: () => void }) => {
   const dispatch = useGameDispatch();
   const [count, setCount] = useState(0);
   const [mainView, setMainView] = useState<"main" | "shop">("main");
+  const [shopSection, setShopSection] = useState<"buy" | "sell" | "upgrade">("buy");
+  const [buyCategory, setBuyCategory] = useState<ShopCategory>("weapons");
+  const [upgradeCategory, setUpgradeCategory] = useState<ShopCategory>("weapons");
+  const inventoryCategories = Array.from(
+    new Set(
+      player.inventory.slots.map(
+        (slot) => itemCatalog[slot.itemId]?.category ?? "utils"
+      )
+    )
+  );
+  const [sellCategory, setSellCategory] = useState<ShopCategory>(
+    inventoryCategories[0] ?? "utils"
+  );
 
   const handleCount = () => {
     setCount((current) => current + 1);
@@ -178,20 +193,164 @@ const NewPartyScreen = ({ onBack }: { onBack: () => void }) => {
               <p className="muted">Browse items for sale. Pricing is placeholder.</p>
             </header>
             <div className="menu-card shop-card">
-              <div className="inventory-head">
-                <span>Item</span>
-                <span>Qty</span>
-                <span>Value</span>
+              <div className="shop-tabs">
+                <button
+                  className={`shop-tab ${shopSection === "buy" ? "active" : ""}`}
+                  onClick={() => setShopSection("buy")}
+                >
+                  Buy
+                </button>
+                <button
+                  className={`shop-tab ${shopSection === "sell" ? "active" : ""}`}
+                  onClick={() => setShopSection("sell")}
+                >
+                  Sell
+                </button>
+                <button
+                  className={`shop-tab ${shopSection === "upgrade" ? "active" : ""}`}
+                  onClick={() => setShopSection("upgrade")}
+                >
+                  Upgrade
+                </button>
               </div>
-              <div className="inventory-list">
-                {Object.entries(itemCatalog).map(([id, item]) => (
-                  <div className="inventory-row" key={id}>
-                    <span>{item.name}</span>
-                    <span>∞</span>
-                    <span>{item.value}</span>
+              {shopSection === "buy" && (
+                <>
+                  <div className="shop-subtabs">
+                    <button
+                      className={`shop-subtab ${buyCategory === "weapons" ? "active" : ""}`}
+                      onClick={() => setBuyCategory("weapons")}
+                    >
+                      Weapons
+                    </button>
+                    <button
+                      className={`shop-subtab ${buyCategory === "armors" ? "active" : ""}`}
+                      onClick={() => setBuyCategory("armors")}
+                    >
+                      Armors
+                    </button>
+                    <button
+                      className={`shop-subtab ${buyCategory === "utils" ? "active" : ""}`}
+                      onClick={() => setBuyCategory("utils")}
+                    >
+                      Utils
+                    </button>
+                    <button
+                      className={`shop-subtab ${
+                        buyCategory === "structures" ? "active" : ""
+                      }`}
+                      onClick={() => setBuyCategory("structures")}
+                    >
+                      Structures
+                    </button>
                   </div>
-                ))}
-              </div>
+                  <div className="inventory-head">
+                    <span>{buyCategory[0].toUpperCase() + buyCategory.slice(1)}</span>
+                    <span>Qty</span>
+                    <span>Value</span>
+                  </div>
+                  <div className="inventory-list">
+                    {Object.entries(itemCatalog)
+                      .filter(([, item]) => item.category === buyCategory)
+                      .map(([id, item]) => (
+                        <div className="inventory-row" key={id}>
+                          <span>{item.name}</span>
+                          <span>∞</span>
+                          <span>{item.value}</span>
+                        </div>
+                      ))}
+                  </div>
+                </>
+              )}
+              {shopSection === "sell" && (
+                <>
+                  <div className="shop-subtabs">
+                    {inventoryCategories.map((category) => (
+                      <button
+                        key={category}
+                        className={`shop-subtab ${sellCategory === category ? "active" : ""}`}
+                        onClick={() => setSellCategory(category)}
+                      >
+                        {category[0].toUpperCase() + category.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="inventory-head">
+                    <span>{sellCategory[0].toUpperCase() + sellCategory.slice(1)}</span>
+                    <span>Qty</span>
+                    <span>Value</span>
+                  </div>
+                  <div className="inventory-list">
+                    {player.inventory.slots
+                      .filter(
+                        (slot) =>
+                          (itemCatalog[slot.itemId]?.category ?? "utils") === sellCategory
+                      )
+                      .map((slot) => {
+                        const item = itemCatalog[slot.itemId] ?? {
+                          name: slot.itemId,
+                          value: 0,
+                          category: "utils"
+                        };
+
+                        return (
+                          <div className="inventory-row" key={slot.itemId}>
+                            <span>{item.name}</span>
+                            <span>{slot.quantity}</span>
+                            <span>{item.value}</span>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </>
+              )}
+              {shopSection === "upgrade" && (
+                <>
+                  <div className="shop-subtabs">
+                    <button
+                      className={`shop-subtab ${upgradeCategory === "weapons" ? "active" : ""}`}
+                      onClick={() => setUpgradeCategory("weapons")}
+                    >
+                      Weapons
+                    </button>
+                    <button
+                      className={`shop-subtab ${upgradeCategory === "armors" ? "active" : ""}`}
+                      onClick={() => setUpgradeCategory("armors")}
+                    >
+                      Armors
+                    </button>
+                    <button
+                      className={`shop-subtab ${upgradeCategory === "utils" ? "active" : ""}`}
+                      onClick={() => setUpgradeCategory("utils")}
+                    >
+                      Utils
+                    </button>
+                    <button
+                      className={`shop-subtab ${
+                        upgradeCategory === "structures" ? "active" : ""
+                      }`}
+                      onClick={() => setUpgradeCategory("structures")}
+                    >
+                      Structures
+                    </button>
+                  </div>
+                  <div className="inventory-head">
+                    <span>{upgradeCategory[0].toUpperCase() + upgradeCategory.slice(1)}</span>
+                    <span>Tier</span>
+                    <span>Cost</span>
+                  </div>
+                  <div className="inventory-list">
+                    {Object.entries(itemCatalog)
+                      .filter(([, item]) => item.category === upgradeCategory)
+                      .map(([id, item]) => (
+                        <div className="inventory-row" key={id}>
+                          <span>{item.name}</span>
+                          <span>1</span>
+                          <span>{item.value}</span>
+                        </div>
+                      ))}
+                  </div>
+                </>
+              )}
               <button className="menu-button subtle" onClick={() => setMainView("main")}>
                 Back
               </button>
