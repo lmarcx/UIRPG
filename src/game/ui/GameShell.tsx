@@ -1,7 +1,14 @@
 "use client";
 
-import { GameProvider, useGameState } from "../state/GameState";
+import { useState } from "react";
+import { GameProvider, useGameDispatch, useGameState } from "../state/GameState";
 import { GameCanvas } from "./GameCanvas";
+
+type Screen = "menu" | "new" | "load" | "settings" | "play";
+
+const itemCatalog: Record<string, { name: string; value: number }> = {
+  "item-herb": { name: "Healing Herb", value: 4 }
+};
 
 const PlayerPanel = () => {
   const { player, region } = useGameState();
@@ -66,17 +73,193 @@ const PlayerPanel = () => {
   );
 };
 
+const MainMenu = ({ onSelect }: { onSelect: (screen: Screen) => void }) => {
+  return (
+    <section className="menu-shell">
+      <header className="menu-header">
+        <h1>UIRPG</h1>
+        <p className="muted">Choose your path before you enter Copperwood Crossing.</p>
+      </header>
+      <div className="menu-card">
+        <h2>Main Menu</h2>
+        <div className="menu-actions">
+          <button className="menu-button" onClick={() => onSelect("new")}>
+            New Party
+          </button>
+          <button className="menu-button" onClick={() => onSelect("load")}>
+            Load Party
+          </button>
+          <button className="menu-button" onClick={() => onSelect("settings")}>
+            Settings
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+const PlaceholderScreen = ({
+  title,
+  description,
+  onBack
+}: {
+  title: string;
+  description: string;
+  onBack: () => void;
+}) => {
+  return (
+    <section className="menu-shell">
+      <header className="menu-header">
+        <h1>{title}</h1>
+        <p className="muted">{description}</p>
+      </header>
+      <div className="menu-card">
+        <p className="muted">This screen is not wired yet.</p>
+        <button className="menu-button" onClick={onBack} style={{ marginTop: 16 }}>
+          Back to Menu
+        </button>
+      </div>
+    </section>
+  );
+};
+
+const NewPartyScreen = ({ onBack }: { onBack: () => void }) => {
+  const { player } = useGameState();
+  const dispatch = useGameDispatch();
+  const [count, setCount] = useState(0);
+  const [mainView, setMainView] = useState<"main" | "shop">("main");
+
+  const handleCount = () => {
+    setCount((current) => current + 1);
+    dispatch({ type: "EARN_CURRENCY", payload: { copper: 1 } });
+  };
+
+  return (
+    <section className="party-shell">
+      <PlayerPanel />
+      <section className="party-main">
+        {mainView === "main" && (
+          <>
+            <header className="party-header">
+              <h1>New Party</h1>
+              <p className="muted">Tap the button to earn copper. Each count grants +1 copper.</p>
+            </header>
+            <div className="menu-card counter-card">
+              <div className="counter-panel">
+                <div className="counter-display">
+                  <div>
+                    <p className="counter-label">Counter</p>
+                    <p className="counter-value">{count}</p>
+                  </div>
+                  <div>
+                    <p className="counter-label">Copper</p>
+                    <p className="counter-value">{player.currency.copper}</p>
+                  </div>
+                </div>
+                <button className="counter-button" onClick={handleCount}>
+                  Gain Copper
+                </button>
+              </div>
+              <div className="main-actions">
+                <button className="menu-button" onClick={() => setMainView("shop")}>
+                  Shop
+                </button>
+                <button className="menu-button subtle" onClick={onBack}>
+                  Back to Menu
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+        {mainView === "shop" && (
+          <>
+            <header className="party-header">
+              <h1>Shop</h1>
+              <p className="muted">Browse items for sale. Pricing is placeholder.</p>
+            </header>
+            <div className="menu-card shop-card">
+              <div className="inventory-head">
+                <span>Item</span>
+                <span>Qty</span>
+                <span>Value</span>
+              </div>
+              <div className="inventory-list">
+                {Object.entries(itemCatalog).map(([id, item]) => (
+                  <div className="inventory-row" key={id}>
+                    <span>{item.name}</span>
+                    <span>∞</span>
+                    <span>{item.value}</span>
+                  </div>
+                ))}
+              </div>
+              <button className="menu-button subtle" onClick={() => setMainView("main")}>
+                Back
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+      <aside className="menu-card inventory-card">
+        <h2>Inventory</h2>
+        <div className="inventory-head">
+          <span>Item</span>
+          <span>Qty</span>
+          <span>Value</span>
+        </div>
+        <div className="inventory-list">
+          {player.inventory.slots.map((slot) => {
+            const item = itemCatalog[slot.itemId] ?? {
+              name: slot.itemId,
+              value: 0
+            };
+
+            return (
+              <div className="inventory-row" key={slot.itemId}>
+                <span>{item.name}</span>
+                <span>{slot.quantity}</span>
+                <span>{item.value}</span>
+              </div>
+            );
+          })}
+        </div>
+      </aside>
+    </section>
+  );
+};
+
 export default function GameShell() {
+  const [screen, setScreen] = useState<Screen>("menu");
+
   return (
     <GameProvider>
-      <PlayerPanel />
-      <section className="game-shell">
-        <header className="game-header">
-          <h1>UIRPG</h1>
-          <span>Point and Click RPG</span>
-        </header>
-        <GameCanvas />
-      </section>
+      {screen === "menu" && <MainMenu onSelect={setScreen} />}
+      {screen === "new" && <NewPartyScreen onBack={() => setScreen("menu")} />}
+      {screen === "load" && (
+        <PlaceholderScreen
+          title="Load Party"
+          description="Resume a saved adventure."
+          onBack={() => setScreen("menu")}
+        />
+      )}
+      {screen === "settings" && (
+        <PlaceholderScreen
+          title="Settings"
+          description="Tune the world to your liking."
+          onBack={() => setScreen("menu")}
+        />
+      )}
+      {screen === "play" && (
+        <>
+          <PlayerPanel />
+          <section className="game-shell">
+            <header className="game-header">
+              <h1>UIRPG</h1>
+              <span>Point and Click RPG</span>
+            </header>
+            <GameCanvas />
+          </section>
+        </>
+      )}
     </GameProvider>
   );
 }

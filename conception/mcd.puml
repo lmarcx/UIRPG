@@ -1,0 +1,199 @@
+@startuml idle autoclicker rpg 
+hide circle
+skinparam linetype ortho
+
+' =====================
+' ENUMS (documentation)
+' =====================
+' ActorType: CHARACTER | MONSTER
+' MonsterRank: LOSER | MONSTER | DEMON | ELITE | BOSS
+' ItemType: WEAPON | ARMOR | HEAL | BOOST | TREASURE | SPECIAL
+' Rarity: COMMON | UNCOMMON | RARE | EPIC | LEGENDARY
+
+' =====================
+' USERS / ACTORS
+' =====================
+entity "User" as user {
+  *id : uuid
+  --
+  email : string <<unique>>
+  passwordHash : string
+  createdAt : datetime
+  lastLoginAt : datetime
+}
+
+entity "Actor" as actor {
+  *id : uuid
+  --
+  actorType : ActorType
+  name : string
+  createdAt : datetime
+}
+
+entity "UserCharacter" as uchar {
+  *actorId : uuid <<PK,FK>>
+  --
+  userId : uuid <<FK>>
+}
+
+entity "MonsterProfile" as mprof {
+  *actorId : uuid <<PK,FK>>
+  --
+  rank : MonsterRank
+  baseLevel : int
+  monsterCode : string  'ex: slime, goblin, skeleton...
+}
+
+entity "ActorStats" as stats {
+  *actorId : uuid <<PK,FK>>
+  --
+  hp : int
+  attack : int
+  defense : int
+  speed : int
+  agility : int
+  luck : int
+}
+
+entity "ActorProgress" as prog {
+  *actorId : uuid <<PK,FK>>
+  --
+  level : int
+  xp : int
+}
+
+entity "ActorWallet" as wallet {
+  *actorId : uuid <<PK,FK>>
+  --
+  copper : int
+  silver : int
+  gold : int
+}
+
+entity "SaveGame" as save {
+  *id : uuid
+  --
+  userId : uuid <<FK>>
+  characterActorId : uuid <<FK>>  'must be CHARACTER
+  name : string
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+' =====================
+' ITEMS / INVENTORY
+' =====================
+entity "Item" as item {
+  *id : uuid
+  --
+  name : string
+  type : ItemType
+  rarity : Rarity
+}
+
+entity "ActorItem" as aitem {
+  *actorId : uuid <<FK>>
+  *itemId : uuid <<FK>>
+  --
+  quantity : int
+  obtainedAt : datetime
+}
+
+' =====================
+' EQUIPMENT (normalized)
+' =====================
+entity "EquipmentSlot" as slot {
+  *id : uuid
+  --
+  code : string <<unique>>  'WEAPON, HEAD, CHEST, LEGS, RING...
+  label : string
+}
+
+entity "EquippedItem" as eq {
+  *actorId : uuid <<FK>>
+  *slotId : uuid <<FK>>
+  --
+  itemId : uuid <<FK>>
+  equippedAt : datetime
+}
+
+' Optionnel : quels slots un item peut occuper (ex: arme -> WEAPON)
+entity "ItemAllowedSlot" as iall {
+  *itemId : uuid <<FK>>
+  *slotId : uuid <<FK>>
+}
+
+' =====================
+' LOOT TABLES
+' =====================
+entity "LootTable" as loot {
+  *id : uuid
+  --
+  monsterActorId : uuid <<FK>>  'must be MONSTER
+  name : string
+}
+
+entity "LootEntry" as le {
+  *lootTableId : uuid <<FK>>
+  *itemId : uuid <<FK>>
+  --
+  dropRate : float  '0..1
+  minQty : int
+  maxQty : int
+}
+
+' =====================
+' RELATIONS
+' =====================
+user ||--o{ save : "owns"
+user ||--o{ uchar : "has characters"
+
+actor ||--|| stats : "has"
+actor ||--o| prog : "may have"
+actor ||--o| wallet : "may have"
+
+actor ||--o| uchar : "is character"
+actor ||--o| mprof : "is monster"
+
+save }o--|| actor : "uses"
+
+actor ||--o{ aitem : "inventory"
+item ||--o{ aitem : "contained"
+
+slot ||--o{ eq : "slot usage"
+actor ||--o{ eq : "equips"
+item ||--o{ eq : "equipped"
+
+item ||--o{ iall : "allowed slots"
+slot ||--o{ iall : "allowed by"
+
+loot ||--o{ le : "contains"
+item ||--o{ le : "drops"
+loot }o--|| actor : "from monster"
+
+' =====================
+' NOTES / RULES
+' =====================
+note right of uchar
+  Rule: UserCharacter exists only if actor.actorType = CHARACTER
+end note
+
+note right of mprof
+  Rule: MonsterProfile exists only if actor.actorType = MONSTER
+  Ranks: LOSER, MONSTER, DEMON, ELITE, BOSS
+end note
+
+note bottom of save
+  Rule: save.characterActorId must reference an Actor with actorType=CHARACTER
+end note
+
+note bottom of loot
+  Rule: loot.monsterActorId must reference an Actor with actorType=MONSTER
+end note
+
+note bottom of eq
+  Rule: equipped item must exist in inventory (ActorItem)
+  Rule: item must be allowed in the chosen slot (ItemAllowedSlot)
+end note
+
+@enduml
