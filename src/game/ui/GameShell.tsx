@@ -6,6 +6,10 @@ import { GameCanvas } from "./GameCanvas";
 
 type Screen = "menu" | "new" | "load" | "settings" | "play";
 
+const itemCatalog: Record<string, { name: string; value: number }> = {
+  "item-herb": { name: "Healing Herb", value: 4 }
+};
+
 const PlayerPanel = () => {
   const { player, region } = useGameState();
 
@@ -156,6 +160,30 @@ const NewPartyScreen = ({ onBack }: { onBack: () => void }) => {
           <button className="menu-button subtle" onClick={onBack}>
             Back to Menu
           </button>
+        </div>
+        <div className="menu-card inventory-card">
+          <h2>Inventory</h2>
+          <div className="inventory-head">
+            <span>Item</span>
+            <span>Qty</span>
+            <span>Value</span>
+          </div>
+          <div className="inventory-list">
+            {player.inventory.slots.map((slot) => {
+              const item = itemCatalog[slot.itemId] ?? {
+                name: slot.itemId,
+                value: 0
+              };
+
+              return (
+                <div className="inventory-row" key={slot.itemId}>
+                  <span>{item.name}</span>
+                  <span>{slot.quantity}</span>
+                  <span>{item.value}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
     </section>
